@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash cards · P2 de Gestão · RetroGames</title>
+<meta name="description" content="Flash cards para estudar arquitetura de sistemas web e o projeto RetroGames.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314182b'/%3E%3Crect x='3' y='4' width='10' height='8' rx='1' fill='%23ffcc4d'/%3E%3Crect x='5' y='6' width='6' height='1.4' fill='%2314182b'/%3E%3Crect x='5' y='8.6' width='4' height='1.4' fill='%2314182b'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --fundo: #0f1222;
+    --painel: #171b31;
+    --painel-2: #1f2442;
+    --linha: #2c3260;
+    --texto: #e9ebf8;
+    --suave: #9aa1c7;
+    --amarelo: #ffcc4d;
+    --ciano: #4dd6ff;
+    --verde: #3ddc84;
+    --vermelho: #ff5c7a;
+    --raio: 14px;
+    --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(255,255,255,.045) 1px, transparent 0) 0 0 / 22px 22px,
+      var(--fundo);
+    color: var(--texto);
+    font-family: var(--sans);
+    line-height: 1.5;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--ciano); outline-offset: 3px; }
+  .container { max-width: 920px; margin: 0 auto; padding: 24px 18px 48px; }
+
+  header.topo { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  .logo {
+    font-family: var(--mono); font-weight: 800; letter-spacing: .5px;
+    font-size: 15px; color: var(--amarelo); text-transform: uppercase;
+  }
+  .logo span { color: var(--ciano); }
+  .topo .espaco { flex: 1; }
+  .btn-texto {
+    background: none; border: 1px solid var(--linha); border-radius: 999px;
+    padding: 6px 14px; font-size: 14px; color: var(--suave);
+  }
+  .btn-texto:hover { color: var(--texto); border-color: var(--suave); }
+
+  /* ---------- Tela inicial ---------- */
+  .intro h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.15; margin: 0 0 10px; }
+  .intro h1 em { font-style: normal; color: var(--amarelo); }
+  .intro p { color: var(--suave); margin: 0 0 28px; max-width: 60ch; }
+  .opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .opcao {
+    text-align: left; background: var(--painel); border: 1px solid var(--linha);
+    border-radius: var(--raio); padding: 22px; position: relative; overflow: hidden;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .opcao::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--cor);
+  }
+  .opcao:hover { transform: translateY(-3px); border-color: var(--cor); }
+  .opcao .rotulo { font-family: var(--mono); font-size: 12px; color: var(--cor); text-transform: uppercase; letter-spacing: 1px; }
+  .opcao h2 { margin: 6px 0 8px; font-size: 22px; }
+  .opcao p { margin: 0 0 16px; color: var(--suave); font-size: 15px; }
+  .opcao .meta { display: flex; gap: 14px; font-size: 13px; color: var(--suave); font-family: var(--mono); flex-wrap: wrap; }
+  .opcao .meta b { color: var(--texto); }
+  .intro .atalhos { margin: 22px 0 0; color: var(--suave); font-size: 13px; }
+  kbd {
+    font-family: var(--mono); font-size: 12px; background: var(--painel-2);
+    border: 1px solid var(--linha); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--texto);
+  }
+
+  /* ---------- Estudo ---------- */
+  .cabecalho-estudo { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .cabecalho-estudo h1 { margin: 0; font-size: 24px; }
+  .cabecalho-estudo .contagem { font-family: var(--mono); color: var(--suave); font-size: 14px; }
+  .temas { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .chip {
+    border: 1px solid var(--linha); background: var(--painel); border-radius: 999px;
+    padding: 5px 12px; font-size: 13px; color: var(--suave);
+  }
+  .chip[aria-pressed="true"] { background: var(--cor-deck); border-color: var(--cor-deck); color: #10121f; font-weight: 600; }
+  .barra { height: 8px; background: var(--painel-2); border-radius: 999px; overflow: hidden; display: flex; margin-bottom: 8px; }
+  .barra .ok { background: var(--verde); }
+  .barra .erro { background: var(--vermelho); }
+  .legenda { display: flex; gap: 16px; font-size: 13px; color: var(--suave); font-family: var(--mono); margin-bottom: 18px; flex-wrap: wrap; }
+  .legenda .ponto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+
+  .palco { perspective: 1400px; }
+  .cartao {
+    position: relative; width: 100%; min-height: 330px; cursor: pointer;
+    transform-style: preserve-3d; transition: transform .5s cubic-bezier(.2,.7,.2,1);
+    border: none; background: none; padding: 0; text-align: left;
+  }
+  .cartao.virado { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border-radius: 18px; padding: 28px 30px; display: flex; flex-direction: column;
+    border: 1px solid var(--linha);
+  }
+  .frente { background: linear-gradient(160deg, var(--painel-2), var(--painel)); }
+  .verso { background: linear-gradient(160deg, #1d2a3f, #172036); transform: rotateY(180deg); border-color: var(--cor-deck); }
+  .face .tag {
+    align-self: flex-start; font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--cor-deck); border: 1px solid currentColor; border-radius: 6px; padding: 2px 8px;
+  }
+  .face .conteudo { flex: 1; display: flex; align-items: center; }
+  .frente .conteudo p { font-size: clamp(20px, 3.2vw, 27px); font-weight: 650; line-height: 1.35; margin: 18px 0; }
+  .verso .conteudo p { font-size: clamp(17px, 2.5vw, 20px); margin: 18px 0; }
+  .face .dica { font-size: 13px; color: var(--suave); font-family: var(--mono); }
+  .face .num { position: absolute; top: 26px; right: 28px; font-family: var(--mono); font-size: 13px; color: var(--suave); }
+
+  .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .btn {
+    border: 1px solid var(--linha); background: var(--painel); border-radius: 12px;
+    padding: 14px; font-weight: 650; font-size: 16px; display: flex; justify-content: center; align-items: center; gap: 8px;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--suave); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.errei { color: var(--vermelho); }
+  .btn.errei:hover:not(:disabled) { border-color: var(--vermelho); background: rgba(255,92,122,.08); }
+  .btn.acertei { color: var(--verde); }
+  .btn.acertei:hover:not(:disabled) { border-color: var(--verde); background: rgba(61,220,132,.08); }
+  .btn.principal { background: var(--cor-deck); border-color: var(--cor-deck); color: #10121f; }
+  .navegacao { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .navegacao .btn { flex: 1 1 140px; font-size: 14px; padding: 10px; font-weight: 550; }
+
+  .fim { text-align: center; background: var(--painel); border: 1px solid var(--linha); border-radius: 18px; padding: 36px 24px; }
+  .fim .placar { font-family: var(--mono); font-size: 48px; font-weight: 800; color: var(--amarelo); margin: 6px 0; }
+  .fim p { color: var(--suave); margin: 0 0 22px; }
+  .fim .botoes { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .fim .botoes .btn { padding: 12px 20px; }
+
+  .vazio { color: var(--suave); text-align: center; padding: 40px 0; }
+  footer { margin-top: 40px; color: var(--suave); font-size: 13px; text-align: center; }
+  footer a { color: var(--ciano); }
+
+  @media (max-width: 520px) {
+    .face { padding: 22px 20px; }
+    .face .num { top: 20px; right: 20px; }
+    .cartao { min-height: 360px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cartao, .opcao { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="topo">
+    <div class="logo">Flash<span>·</span>cards <span>P2</span></div>
+    <div class="espaco"></div>
+    <button class="btn-texto" id="btnVoltar" hidden>← Trocar baralho</button>
+  </header>
+
+  <main id="app" aria-live="polite"></main>
+
+  <footer>
+    Estudo para a P2 de Gestão do Ciclo de Vida da Aplicação · UNIFAL-MG ·
+    projeto <a href="https://github.com/aredesog/RetroGame" target="_blank" rel="noopener">RetroGames</a>
+  </footer>
+</div>
+
+<script src="cards.js"></script>
+<script>
+(() => {
+  const CORES = { padroes: 'var(--ciano)', retrogames: 'var(--amarelo)' };
+  const CHAVE = 'flashcards-p2-gestao';
+  const app = document.getElementById('app');
+  const btnVoltar = document.getElementById('btnVoltar');
+
+  // Progresso salvo no navegador: { [deck]: { [indiceOriginal]: 'ok' | 'erro' } }
+  let progresso = {};
+  try { progresso = JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch { progresso = {}; }
+  const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(progresso)); } catch { /* sem armazenamento: segue em memória */ } };
+
+  let estado = null; // { deck, tema, fila: [indices], pos, virado }
+
+  const escapar = (t) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const embaralhar = (lista) => {
+    const a = [...lista];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+
+  function resumo(deck, indices) {
+    const p = progresso[deck] || {};
+    let ok = 0, erro = 0;
+    indices.forEach((i) => { if (p[i] === 'ok') ok++; else if (p[i] === 'erro') erro++; });
+    return { ok, erro, total: indices.length };
+  }
+
+  // ---------- Tela inicial ----------
+  function telaInicial() {
+    estado = null;
+    btnVoltar.hidden = true;
+    const opcoes = Object.entries(window.BARALHOS).map(([id, b]) => {
+      const indices = b.cartoes.map((_, i) => i);
+      const r = resumo(id, indices);
+      const temas = new Set(b.cartoes.map((c) => c.tema)).size;
+      return `
+        <button class="opcao" style="--cor:${CORES[id]}" data-deck="${id}">
+          <div class="rotulo">${id === 'padroes' ? 'Teoria' : 'Projeto'}</div>
+          <h2>${escapar(b.nome)}</h2>
+          <p>${escapar(b.descricao)}</p>
+          <div class="meta">
+            <span><b>${r.total}</b> cartões</span>
+            <span><b>${temas}</b> temas</span>
+            <span><b>${r.ok}</b> acertos</span>
+          </div>
+        </button>`;
+    }).join('');
+
+    app.innerHTML = `
+      <section class="intro">
+        <h1>Treine para a <em>P2 de Gestão</em></h1>
+        <p>Escolha um baralho, tente responder de cabeça, vire o cartão e marque se acertou. Seu progresso fica salvo neste navegador.</p>
+        <div class="opcoes">${opcoes}</div>
+        <p class="atalhos">Atalhos: <kbd>Espaço</kbd> vira · <kbd>1</kbd> errei · <kbd>2</kbd> acertei · <kbd>←</kbd> <kbd>→</kbd> navega</p>
+      </section>`;
+    app.querySelectorAll('.opcao').forEach((b) => b.addEventListener('click', () => iniciar(b.dataset.deck)));
+  }
+
+  // ---------- Estudo ----------
+  function indicesDoTema(deck, tema) {
+    return window.BARALHOS[deck].cartoes
+      .map((c, i) => ({ c, i }))
+      .filter(({ c }) => tema === 'Todos' || c.tema === tema)
+      .map(({ i }) => i);
+  }
+
+  function iniciar(deck, tema = 'Todos', soErradas = false) {
+    let fila = indicesDoTema(deck, tema);
+    if (soErradas) fila = fila.filter((i) => (progresso[deck] || {})[i] === 'erro');
+    estado = { deck, tema, fila: embaralhar(fila), pos: 0, virado: false, soErradas };
+    btnVoltar.hidden = false;
+    render();
+  }
+
+  function marcar(resultado) {
+    if (!estado || estado.pos >= estado.fila.length) return;
+    const i = estado.fila[estado.pos];
+    progresso[estado.deck] = progresso[estado.deck] || {};
+    progresso[estado.deck][i] = resultado;
+    salvar();
+    estado.pos++;
+    estado.virado = false;
+    render();
+  }
+
+  function mover(delta) {
+    if (!estado) return;
+    const nova = Math.min(Math.max(estado.pos + delta, 0), estado.fila.length - 1);
+    if (nova === estado.pos || estado.fila.length === 0) return;
+    estado.pos = nova;
+    estado.virado = false;
+    render();
+  }
+
+  function virar() {
+    if (!estado || estado.pos >= estado.fila.length) return;
+    estado.virado = !estado.virado;
+    const el = app.querySelector('.cartao');
+    if (el) {
+      el.classList.toggle('virado', estado.virado);
+      el.setAttribute('aria-label', estado.virado ? 'Resposta exibida. Clique para ver a pergunta.' : 'Pergunta exibida. Clique para ver a resposta.');
+    }
+  }
+
+  function render() {
+    const { deck, tema, fila, pos } = estado;
+    const baralho = window.BARALHOS[deck];
+    document.documentElement.style.setProperty('--cor-deck', CORES[deck]);
+    const temas = ['Todos', ...new Set(baralho.cartoes.map((c) => c.tema))];
+    const r = resumo(deck, indicesDoTema(deck, tema));
+    const pctOk = r.total ? (r.ok / r.total) * 100 : 0;
+    const pctErro = r.total ? (r.erro / r.total) * 100 : 0;
+
+    const chips = temas.map((t) =>
+      `<button class="chip" aria-pressed="${t === tema}" data-tema="${escapar(t)}">${escapar(t)}</button>`).join('');
+
+    let corpo;
+    if (fila.length === 0) {
+      corpo = `<div class="fim"><p>${estado.soErradas ? 'Nenhum cartão marcado como errado neste tema. 🎉' : 'Nenhum cartão neste tema.'}</p>
+        <div class="botoes"><button class="btn principal" data-acao="todos">Estudar todos</button></div></div>`;
+    } else if (pos >= fila.length) {
+      const nesta = resumo(deck, fila);
+      corpo = `
+        <div class="fim">
+          <div>Rodada concluída</div>
+          <div class="placar">${nesta.ok}/${nesta.total}</div>
+          <p>${nesta.erro ? `Você errou ${nesta.erro} ${nesta.erro === 1 ? 'cartão' : 'cartões'}. Revise só eles até zerar.` : 'Acertou todos desta rodada!'}</p>
+          <div class="botoes">
+            ${nesta.erro ? '<button class="btn principal" data-acao="erradas">Revisar as erradas</button>' : ''}
+            <button class="btn" data-acao="reiniciar">Embaralhar e recomeçar</button>
+            <button class="btn" data-acao="trocar">Trocar baralho</button>
+          </div>
+        </div>`;
+    } else {
+      const i = fila[pos];
+      const c = baralho.cartoes[i];
+      const marca = (progresso[deck] || {})[i];
+      const marcaTexto = marca === 'ok' ? ' · acertou antes' : marca === 'erro' ? ' · errou antes' : '';
+      corpo = `
+        <div class="palco">
+          <button class="cartao${estado.virado ? ' virado' : ''}" aria-label="Pergunta exibida. Clique para ver a resposta.">
+            <div class="face frente">
+              <span class="tag">${escapar(c.tema)}</span>
+              <span class="num">${pos + 1}/${fila.length}</span>
+              <div class="conteudo"><p>${escapar(c.pergunta)}</p></div>
+              <div class="dica">Pense na resposta e toque para virar${marcaTexto}</div>
+            </div>
+            <div class="face verso">
+              <span class="tag">Resposta</span>
+              <span class="num">${pos + 1}/${fila.length}</span>
+              <div class="conteudo"><p>${escapar(c.resposta)}</p></div>
+              <div class="dica">Seja honesto: acertou ou errou?</div>
+            </div>
+          </button>
+        </div>
+        <div class="acoes">
+          <button class="btn errei" data-acao="errei">✗ Errei <kbd>1</kbd></button>
+          <button class="btn acertei" data-acao="acertei">✓ Acertei <kbd>2</kbd></button>
+        </div>
+        <div class="navegacao">
+          <button class="btn" data-acao="anterior" ${pos === 0 ? 'disabled' : ''}>← Anterior</button>
+          <button class="btn" data-acao="reiniciar">Embaralhar</button>
+          <button class="btn" data-acao="erradas">Só as erradas (${r.erro})</button>
+          <button class="btn" data-acao="proximo" ${pos >= fila.length - 1 ? 'disabled' : ''}>Pular →</button>
+        </div>`;
+    }
+
+    app.innerHTML = `
+      <div class="cabecalho-estudo">
+        <h1>${escapar(baralho.nome)}</h1>
+        <span class="contagem">${estado.soErradas ? 'revisando erradas · ' : ''}${tema === 'Todos' ? 'todos os temas' : escapar(tema)}</span>
+      </div>
+      <div class="temas" role="group" aria-label="Filtrar por tema">${chips}</div>
+      <div class="barra" aria-hidden="true"><div class="ok" style="width:${pctOk}%"></div><div class="erro" style="width:${pctErro}%"></div></div>
+      <div class="legenda">
+        <span><span class="ponto" style="background:var(--verde)"></span>${r.ok} acertos</span>
+        <span><span class="ponto" style="background:var(--vermelho)"></span>${r.erro} erros</span>
+        <span><span class="ponto" style="background:var(--linha)"></span>${r.total - r.ok - r.erro} sem resposta</span>
+        <button class="btn-texto" data-acao="zerar" style="margin-left:auto;padding:2px 10px;font-size:12px">Zerar progresso</button>
+      </div>
+      ${corpo}`;
+
+    app.querySelector('.cartao')?.addEventListener('click', virar);
+    app.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => iniciar(deck, b.dataset.tema)));
+    app.querySelectorAll('[data-acao]').forEach((b) => b.addEventListener('click', () => acao(b.dataset.acao)));
+  }
+
+  function acao(nome) {
+    const { deck, tema } = estado;
+    switch (nome) {
+      case 'errei': marcar('erro'); break;
+      case 'acertei': marcar('ok'); break;
+      case 'anterior': mover(-1); break;
+      case 'proximo': mover(1); break;
+      case 'reiniciar': iniciar(deck, tema); break;
+      case 'erradas': iniciar(deck, tema, true); break;
+      case 'todos': iniciar(deck, 'Todos'); break;
+      case 'trocar': telaInicial(); break;
+      case 'zerar':
+        if (confirm('Apagar os acertos e erros deste baralho?')) { delete progresso[deck]; salvar(); iniciar(deck, tema); }
+        break;
+    }
+  }
+
+  btnVoltar.addEventListener('click', telaInicial);
+
+  document.addEventListener('keydown', (e) => {
+    if (!estado || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === ' ' || e.key === 'Enter') {
+      if (e.target.closest && e.target.closest('button') && !e.target.classList.contains('cartao')) return;
+      e.preventDefault(); virar();
+    } else if (e.key === '1') marcar('erro');
+    else if (e.key === '2') marcar('ok');
+    else if (e.key === 'ArrowRight') mover(1);
+    else if (e.key === 'ArrowLeft') mover(-1);
+  });
+
+  telaInicial();
+})();
+</script>
+</body>
+</html>
