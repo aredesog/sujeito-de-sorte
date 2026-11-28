@@ -54,7 +54,7 @@
   .intro h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.15; margin: 0 0 10px; }
   .intro h1 em { font-style: normal; color: var(--amarelo); }
   .intro p { color: var(--suave); margin: 0 0 28px; max-width: 60ch; }
-  .opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
   .opcao {
     text-align: left; background: var(--painel); border: 1px solid var(--linha);
     border-radius: var(--raio); padding: 22px; position: relative; overflow: hidden;
@@ -136,6 +136,26 @@
   .fim .botoes { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .fim .botoes .btn { padding: 12px 20px; }
 
+  .pergunta-aberta .face-fixa, .pergunta-aberta .referencia {
+    position: relative; border-radius: 18px; padding: 26px 28px; border: 1px solid var(--linha);
+    background: linear-gradient(160deg, var(--painel-2), var(--painel)); display: flex; flex-direction: column; gap: 12px;
+  }
+  .pergunta-aberta .referencia { margin-top: 14px; background: linear-gradient(160deg, #1b3330, #172a2a); border-color: var(--cor-deck); }
+  .pergunta-aberta .tag {
+    align-self: flex-start; font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--cor-deck); border: 1px solid currentColor; border-radius: 6px; padding: 2px 8px;
+  }
+  .pergunta-aberta .num { position: absolute; top: 24px; right: 26px; font-family: var(--mono); font-size: 13px; color: var(--suave); }
+  .pergunta-aberta .enunciado { font-size: clamp(18px, 2.8vw, 23px); font-weight: 650; line-height: 1.4; margin: 4px 0 6px; }
+  .pergunta-aberta .referencia p { margin: 0; font-size: 17px; }
+  .pergunta-aberta .dica { font-size: 13px; color: var(--suave); font-family: var(--mono); }
+  .rotulo-resposta { font-size: 13px; color: var(--suave); font-family: var(--mono); text-transform: uppercase; letter-spacing: 1px; }
+  textarea {
+    width: 100%; resize: vertical; min-height: 140px; background: #0d1020; color: var(--texto);
+    border: 1px solid var(--linha); border-radius: 10px; padding: 12px 14px; font: 16px/1.5 var(--sans);
+  }
+  textarea:focus { outline: 2px solid var(--cor-deck); outline-offset: 1px; border-color: transparent; }
+  .acoes.uma { grid-template-columns: 1fr; }
   .vazio { color: var(--suave); text-align: center; padding: 40px 0; }
   footer { margin-top: 40px; color: var(--suave); font-size: 13px; text-align: center; }
   footer a { color: var(--ciano); }
@@ -167,9 +187,20 @@
 </div>
 
 <script src="cards.js"></script>
+<script src="perguntas.js"></script>
 <script>
 (() => {
-  const CORES = { padroes: 'var(--ciano)', retrogames: 'var(--amarelo)' };
+  const CORES = { padroes: 'var(--ciano)', retrogames: 'var(--amarelo)', perguntas: 'var(--verde)' };
+  const RASCUNHOS = 'flashcards-p2-gestao-respostas';
+  const PERGUNTAS = {
+    nome: 'Perguntas abertas',
+    descricao: 'Perguntas no estilo da prova: escreva sua resposta, compare com a de referência e avalie.',
+    cartoes: window.PERGUNTAS || []
+  };
+  const baralho = (deck) => (deck === 'perguntas' ? PERGUNTAS : window.BARALHOS[deck]);
+  let rascunhos = {};
+  try { rascunhos = JSON.parse(localStorage.getItem(RASCUNHOS)) || {}; } catch { rascunhos = {}; }
+  const salvarRascunhos = () => { try { localStorage.setItem(RASCUNHOS, JSON.stringify(rascunhos)); } catch { /* segue em memória */ } };
   const CHAVE = 'flashcards-p2-gestao';
   const app = document.getElementById('app');
   const btnVoltar = document.getElementById('btnVoltar');
@@ -199,19 +230,19 @@
   function telaInicial() {
     estado = null;
     btnVoltar.hidden = true;
-    const opcoes = Object.entries(window.BARALHOS).map(([id, b]) => {
+    const opcoes = [...Object.entries(window.BARALHOS), ['perguntas', PERGUNTAS]].map(([id, b]) => {
       const indices = b.cartoes.map((_, i) => i);
       const r = resumo(id, indices);
       const temas = new Set(b.cartoes.map((c) => c.tema)).size;
       return `
         <button class="opcao" style="--cor:${CORES[id]}" data-deck="${id}">
-          <div class="rotulo">${id === 'padroes' ? 'Teoria' : 'Projeto'}</div>
+          <div class="rotulo">${{ padroes: 'Flash cards · Teoria', retrogames: 'Flash cards · Projeto', perguntas: 'Treino escrito' }[id]}</div>
           <h2>${escapar(b.nome)}</h2>
           <p>${escapar(b.descricao)}</p>
           <div class="meta">
-            <span><b>${r.total}</b> cartões</span>
+            <span><b>${r.total}</b> ${id === 'perguntas' ? 'perguntas' : 'cartões'}</span>
             <span><b>${temas}</b> temas</span>
-            <span><b>${r.ok}</b> acertos</span>
+            <span><b>${r.ok}</b> ${id === 'perguntas' ? 'respondidas bem' : 'acertos'}</span>
           </div>
         </button>`;
     }).join('');
@@ -219,7 +250,7 @@
     app.innerHTML = `
       <section class="intro">
         <h1>Treine para a <em>P2 de Gestão</em></h1>
-        <p>Escolha um baralho, tente responder de cabeça, vire o cartão e marque se acertou. Seu progresso fica salvo neste navegador.</p>
+        <p>Use os flash cards para fixar os conceitos e as perguntas abertas para treinar respostas como as da prova. Seu progresso fica salvo neste navegador.</p>
         <div class="opcoes">${opcoes}</div>
         <p class="atalhos">Atalhos: <kbd>Espaço</kbd> vira · <kbd>1</kbd> errei · <kbd>2</kbd> acertei · <kbd>←</kbd> <kbd>→</kbd> navega</p>
       </section>`;
@@ -228,7 +259,7 @@
 
   // ---------- Estudo ----------
   function indicesDoTema(deck, tema) {
-    return window.BARALHOS[deck].cartoes
+    return baralho(deck).cartoes
       .map((c, i) => ({ c, i }))
       .filter(({ c }) => tema === 'Todos' || c.tema === tema)
       .map(({ i }) => i);
@@ -237,7 +268,7 @@
   function iniciar(deck, tema = 'Todos', soErradas = false) {
     let fila = indicesDoTema(deck, tema);
     if (soErradas) fila = fila.filter((i) => (progresso[deck] || {})[i] === 'erro');
-    estado = { deck, tema, fila: embaralhar(fila), pos: 0, virado: false, soErradas };
+    estado = { deck, tema, fila: deck === 'perguntas' ? fila : embaralhar(fila), pos: 0, virado: false, soErradas };
     btnVoltar.hidden = false;
     render();
   }
@@ -264,6 +295,7 @@
 
   function virar() {
     if (!estado || estado.pos >= estado.fila.length) return;
+    if (estado.deck === 'perguntas') { if (!estado.virado) acao('revelar'); return; }
     estado.virado = !estado.virado;
     const el = app.querySelector('.cartao');
     if (el) {
@@ -274,9 +306,9 @@
 
   function render() {
     const { deck, tema, fila, pos } = estado;
-    const baralho = window.BARALHOS[deck];
+    const deckAtual = baralho(deck);
     document.documentElement.style.setProperty('--cor-deck', CORES[deck]);
-    const temas = ['Todos', ...new Set(baralho.cartoes.map((c) => c.tema))];
+    const temas = ['Todos', ...new Set(deckAtual.cartoes.map((c) => c.tema))];
     const r = resumo(deck, indicesDoTema(deck, tema));
     const pctOk = r.total ? (r.ok / r.total) * 100 : 0;
     const pctErro = r.total ? (r.erro / r.total) * 100 : 0;
@@ -294,16 +326,50 @@
         <div class="fim">
           <div>Rodada concluída</div>
           <div class="placar">${nesta.ok}/${nesta.total}</div>
-          <p>${nesta.erro ? `Você errou ${nesta.erro} ${nesta.erro === 1 ? 'cartão' : 'cartões'}. Revise só eles até zerar.` : 'Acertou todos desta rodada!'}</p>
+          <p>${nesta.erro ? `${nesta.erro} ${deck === 'perguntas' ? (nesta.erro === 1 ? 'pergunta para revisar' : 'perguntas para revisar') : (nesta.erro === 1 ? 'cartão errado' : 'cartões errados')}. Revise só ${nesta.erro === 1 ? 'ela' : 'elas'} até zerar.` : 'Tudo certo nesta rodada!'}</p>
           <div class="botoes">
             ${nesta.erro ? '<button class="btn principal" data-acao="erradas">Revisar as erradas</button>' : ''}
             <button class="btn" data-acao="reiniciar">Embaralhar e recomeçar</button>
             <button class="btn" data-acao="trocar">Trocar baralho</button>
           </div>
         </div>`;
+    } else if (deck === 'perguntas') {
+      const i = fila[pos];
+      const c = deckAtual.cartoes[i];
+      const marca = (progresso[deck] || {})[i];
+      const marcaTexto = marca === 'ok' ? 'Você marcou: respondi bem' : marca === 'erro' ? 'Você marcou: preciso revisar' : '';
+      corpo = `
+        <div class="pergunta-aberta">
+          <div class="face-fixa">
+            <span class="tag">${escapar(c.tema)}</span>
+            <span class="num">${pos + 1}/${fila.length}</span>
+            <p class="enunciado">${escapar(c.pergunta)}</p>
+            <label class="rotulo-resposta" for="minhaResposta">Sua resposta</label>
+            <textarea id="minhaResposta" rows="6" placeholder="Escreva como escreveria na prova: defina, compare e dê um exemplo do RetroGames.">${escapar(rascunhos[i] || '')}</textarea>
+            <div class="dica">${marcaTexto || 'O texto fica salvo neste navegador.'}</div>
+          </div>
+          ${estado.virado ? `
+          <div class="referencia">
+            <span class="tag">Resposta de referência</span>
+            <p>${escapar(c.resposta)}</p>
+            <div class="dica">Compare: você cobriu as mesmas ideias, mesmo com outras palavras?</div>
+          </div>
+          <div class="acoes">
+            <button class="btn errei" data-acao="errei">Preciso revisar</button>
+            <button class="btn acertei" data-acao="acertei">Respondi bem</button>
+          </div>` : `
+          <div class="acoes uma">
+            <button class="btn principal" data-acao="revelar">Ver resposta de referência</button>
+          </div>`}
+        </div>
+        <div class="navegacao">
+          <button class="btn" data-acao="anterior" ${pos === 0 ? 'disabled' : ''}>← Anterior</button>
+          <button class="btn" data-acao="erradas">Só as para revisar (${r.erro})</button>
+          <button class="btn" data-acao="proximo" ${pos >= fila.length - 1 ? 'disabled' : ''}>Pular →</button>
+        </div>`;
     } else {
       const i = fila[pos];
-      const c = baralho.cartoes[i];
+      const c = deckAtual.cartoes[i];
       const marca = (progresso[deck] || {})[i];
       const marcaTexto = marca === 'ok' ? ' · acertou antes' : marca === 'erro' ? ' · errou antes' : '';
       corpo = `
@@ -337,20 +403,24 @@
 
     app.innerHTML = `
       <div class="cabecalho-estudo">
-        <h1>${escapar(baralho.nome)}</h1>
+        <h1>${escapar(deckAtual.nome)}</h1>
         <span class="contagem">${estado.soErradas ? 'revisando erradas · ' : ''}${tema === 'Todos' ? 'todos os temas' : escapar(tema)}</span>
       </div>
       <div class="temas" role="group" aria-label="Filtrar por tema">${chips}</div>
       <div class="barra" aria-hidden="true"><div class="ok" style="width:${pctOk}%"></div><div class="erro" style="width:${pctErro}%"></div></div>
       <div class="legenda">
-        <span><span class="ponto" style="background:var(--verde)"></span>${r.ok} acertos</span>
-        <span><span class="ponto" style="background:var(--vermelho)"></span>${r.erro} erros</span>
+        <span><span class="ponto" style="background:var(--verde)"></span>${r.ok} ${deck === 'perguntas' ? 'bem respondidas' : 'acertos'}</span>
+        <span><span class="ponto" style="background:var(--vermelho)"></span>${r.erro} ${deck === 'perguntas' ? 'para revisar' : 'erros'}</span>
         <span><span class="ponto" style="background:var(--linha)"></span>${r.total - r.ok - r.erro} sem resposta</span>
         <button class="btn-texto" data-acao="zerar" style="margin-left:auto;padding:2px 10px;font-size:12px">Zerar progresso</button>
       </div>
       ${corpo}`;
 
     app.querySelector('.cartao')?.addEventListener('click', virar);
+    const campo = app.querySelector('#minhaResposta');
+    if (campo) {
+      campo.addEventListener('input', () => { rascunhos[fila[pos]] = campo.value; salvarRascunhos(); });
+    }
     app.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => iniciar(deck, b.dataset.tema)));
     app.querySelectorAll('[data-acao]').forEach((b) => b.addEventListener('click', () => acao(b.dataset.acao)));
   }
@@ -358,6 +428,7 @@
   function acao(nome) {
     const { deck, tema } = estado;
     switch (nome) {
+      case 'revelar': estado.virado = true; render(); app.querySelector('.referencia')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); break;
       case 'errei': marcar('erro'); break;
       case 'acertei': marcar('ok'); break;
       case 'anterior': mover(-1); break;
@@ -367,7 +438,7 @@
       case 'todos': iniciar(deck, 'Todos'); break;
       case 'trocar': telaInicial(); break;
       case 'zerar':
-        if (confirm('Apagar os acertos e erros deste baralho?')) { delete progresso[deck]; salvar(); iniciar(deck, tema); }
+        if (confirm(deck === 'perguntas' ? 'Apagar as marcações e as respostas escritas?' : 'Apagar os acertos e erros deste baralho?')) { delete progresso[deck]; if (deck === 'perguntas') { rascunhos = {}; salvarRascunhos(); } salvar(); iniciar(deck, tema); }
         break;
     }
   }
@@ -376,6 +447,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (!estado || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.tagName === 'TEXTAREA') return;
     if (e.key === ' ' || e.key === 'Enter') {
       if (e.target.closest && e.target.closest('button') && !e.target.classList.contains('cartao')) return;
       e.preventDefault(); virar();
