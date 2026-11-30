@@ -322,38 +322,50 @@ window.PERGUNTAS = [
   },
   {
     "capitulo": 12,
-    "tema": "Aplicado ao RetroGames",
-    "pergunta": "Explique o caminho de uma requisição de finalizar compra (POST /api/Pedido) pelas camadas do RetroGames, até a resposta.",
-    "resposta": "O pipeline do ASP.NET confere a sessão (sem login: 401 · 4). O Validator confere o formato (itens de 1 a 10, sem jogo repetido; erro: 400 · 3). O Controller chama o PedidoService, que abre a transação, lê os jogos pelo Repository (com FOR UPDATE), confere se estão ativos (110) e se há estoque (111), calcula o total com o preço do banco e grava pedido, itens e baixa de estoque. O Repository executa o SQL parametrizado. Se tudo der certo, o Service completa a transação e o Controller devolve 201 com o pedido no envelope; se uma regra falhar, a BusinessRuleException desfaz a transação e o GlobalExceptionHandler devolve o erro."
+    "tema": "Arquitetura do RetroGames",
+    "pergunta": "Descreva o caminho de uma requisição de finalizar compra pelas camadas do RetroGames, da chegada até a resposta.",
+    "resposta": "A autenticação confere a sessão (sem login: 401). O Validator confere o formato (quantidades na faixa; inválido: 400). O Controller chama o Service, que abre a transação, busca os jogos pelo Repository, confere se estão disponíveis e se há estoque, calcula o total com o preço do banco e grava pedido, itens e baixa de estoque. O Repository executa o SQL parametrizado. Se tudo der certo, a transação é confirmada e o Controller devolve 201 com o pedido no envelope; se uma regra falhar, a exceção de negócio desfaz a transação e o tratador global devolve o erro."
   },
   {
     "capitulo": 12,
-    "tema": "Aplicado ao RetroGames",
-    "pergunta": "Escolha uma regra de negócio do RetroGames e explique como ela é garantida e testada.",
-    "resposta": "Estoque insuficiente (111): no PedidoService, antes de gravar, compara a quantidade pedida com o estoque lido do banco; se faltar, lança BusinessRuleException e a transação não grava nada (409). O teste Inserir_EstoqueInsuficiente_LancaEstoqueInsuficiente usa um mock que devolve um jogo com pouco estoque, confere o erro com Assert.ThrowsAsync e usa Verify(..., Times.Never) para provar que nenhum pedido foi gravado."
+    "tema": "Arquitetura do RetroGames",
+    "pergunta": "Escolha uma regra de negócio do RetroGames e explique em que camada ela fica, como é garantida e como é testada.",
+    "resposta": "Exemplo: estoque insuficiente. Fica no Service, porque depende do estado do banco. Antes de gravar, o Service compara a quantidade pedida com o estoque; se faltar, lança uma exceção de negócio, a transação não grava nada e a API responde 409. No teste unitário, um mock do repositório devolve um jogo com pouco estoque; o teste confere que a exceção foi lançada e que o método de gravação nunca foi chamado."
   },
   {
     "capitulo": 12,
-    "tema": "Aplicado ao RetroGames",
-    "pergunta": "Por que existem dois 403 diferentes no RetroGames (códigos 5 e 113)?",
-    "resposta": "O 403 · 5 vem da autorização por perfil: o usuário está logado, mas a rota exige administrador, e o pipeline barra antes do Service. O 403 · 113 vem de uma regra de negócio: o cliente pode usar a rota de detalhe, mas o pedido é de outro cliente, e quem barra é o PedidoService ao comparar o dono do pedido com o usuário logado."
+    "tema": "Arquitetura do RetroGames",
+    "pergunta": "Por que o RetroGames separa validação de formato e regra de negócio? Dê um exemplo de cada.",
+    "resposta": "Porque têm naturezas diferentes. Formato pode ser conferido só olhando a requisição, sem banco (ex.: quantidade de 1 a 10, e-mail válido), e fica no Validator, gerando 400. Regra de negócio depende do estado do sistema (ex.: quantidade até o estoque, nome repetido, gênero com jogos), fica no Service, consulta o banco pelo Repository e gera o erro do catálogo."
   },
   {
     "capitulo": 12,
-    "tema": "Aplicado ao RetroGames",
-    "pergunta": "Diferencie o papel do Validator e do Service, com um exemplo de cada.",
-    "resposta": "O Validator confere só o formato, sem consultar o banco: campo obrigatório, tamanho, faixa (ex.: quantidade de 1 a 10, e-mail válido); falha vira 400 · 3. O Service aplica as regras que dependem do estado do sistema, consultando o banco pelo Repository (ex.: quantidade até o estoque, nome de gênero repetido, gênero com jogos); falha vira BusinessRuleException com o código do catálogo."
+    "tema": "Arquitetura do RetroGames",
+    "pergunta": "Na arquitetura do RetroGames, por que existem dois tipos de 403?",
+    "resposta": "Um vem da autorização por perfil: o usuário está logado, mas a rota exige administrador, e a API barra antes de chegar no Service. O outro vem de regra de negócio: o cliente pode usar a rota, mas o recurso não é dele (ex.: pedido de outro cliente), e quem barra é o Service ao comparar o dono com o usuário logado."
   },
   {
     "capitulo": 12,
-    "tema": "Aplicado ao RetroGames",
-    "pergunta": "Por que o preço do pedido vem do banco e por que o item guarda vl_unitario?",
-    "resposta": "O preço vem do banco porque o front é controlado pelo usuário: se a API aceitasse o preço enviado, o cliente poderia alterá-lo pelo F12. O item guarda vl_unitario para registrar o preço no momento da compra; se o preço do jogo mudar depois, o pedido antigo continua com o valor correto."
+    "tema": "Arquitetura do RetroGames",
+    "pergunta": "Quais decisões do RetroGames mostram que o servidor não confia no cliente?",
+    "resposta": "O preço da compra vem do banco, não do front; o perfil no cadastro é definido pelo servidor; a API confere de novo estoque e disponibilidade na finalização, mesmo que o carrinho já tenha validado; e as rotas são protegidas na API, não só escondidas na tela."
   },
   {
     "capitulo": 12,
-    "tema": "Aplicado ao RetroGames",
-    "pergunta": "Como o RetroGames protege a sessão do usuário contra XSS e CSRF?",
-    "resposta": "A sessão fica no cookie retrogames.sessao, que é HttpOnly (o JavaScript da página não consegue lê-lo, então um script injetado por XSS não rouba a sessão) e SameSite=Strict (o navegador não envia o cookie em requisições vindas de outros sites, o que bloqueia CSRF). Nenhum token fica no localStorage."
+    "tema": "Arquitetura do RetroGames",
+    "pergunta": "Como a sessão é mantida e protegida no RetroGames, e por que não usar token no localStorage?",
+    "resposta": "A sessão fica num cookie HttpOnly e SameSite=Strict. HttpOnly impede que scripts da página leiam o cookie, então um XSS não rouba a sessão; SameSite=Strict impede que o cookie seja enviado por outros sites, bloqueando CSRF. Um token no localStorage pode ser lido por qualquer script da página, o que facilita o roubo por XSS."
+  },
+  {
+    "capitulo": 12,
+    "tema": "Arquitetura do RetroGames",
+    "pergunta": "Por que o RetroGames usa injeção de dependência, e como isso aparece nos testes?",
+    "resposta": "O Service recebe interfaces dos repositórios no construtor em vez de criá-los. Na API, o contêiner do .NET entrega as implementações reais; no teste, entregam-se dublês (mocks) que devolvem o que o teste quer. Assim as regras são testadas isoladas, rápido e sem banco, e o acoplamento entre as camadas fica baixo."
+  },
+  {
+    "capitulo": 12,
+    "tema": "Arquitetura do RetroGames",
+    "pergunta": "O RetroGames é um monólito. Explique por que essa foi uma boa escolha e quando valeria separar em serviços.",
+    "resposta": "É uma aplicação única com um banco, organizada em camadas. Para equipe pequena e domínio pequeno, é mais simples de desenvolver, testar, implantar e depurar, e a compra cabe numa transação local. Valeria separar se várias equipes trabalhassem em partes independentes ou se uma parte (ex.: catálogo) precisasse escalar sozinha, aceitando o custo de rede, implantação e dados distribuídos."
   }
 ];
